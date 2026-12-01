@@ -1,0 +1,9 @@
+{
+  "name": "morgue",
+  "version": "0.1.0",
+  "description": "File videos and photos into Morgue, the local reference board: keyframes, palette, category, tags and a short description.",
+  "author": { "name": "Fabian Wittmann", "url": "https://github.com/fabi-wi" },
+  "homepage": "https://github.com/fabi-wi/morgue",
+  "repository": "https://github.com/fabi-wi/morgue",
+  "license": "MIT"
+}

@@ -1,0 +1,14 @@
+{
+  "name": "morgue",
+  "description": "Morgue, a local reference board for videos and photos: the skill that files references into it.",
+  "owner": {
+    "name": "Fabian Wittmann"
+  },
+  "plugins": [
+    {
+      "name": "morgue",
+      "source": "./plugin",
+      "description": "File videos and photos into Morgue, the local reference board."
+    }
+  ]
+}

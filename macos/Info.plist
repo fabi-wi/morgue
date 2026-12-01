@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleName</key><string>Morgue</string>
+	<key>CFBundleDisplayName</key><string>Morgue</string>
+	<key>CFBundleIdentifier</key><string>io.github.fabi-wi.morgue</string>
+	<key>CFBundleExecutable</key><string>Morgue</string>
+	<key>CFBundleIconFile</key><string>AppIcon</string>
+	<key>CFBundlePackageType</key><string>APPL</string>
+	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+	<key>CFBundleShortVersionString</key><string>__VERSION__</string>
+	<key>CFBundleVersion</key><string>__VERSION__</string>
+	<key>LSMinimumSystemVersion</key><string>12.3</string>
+	<key>LSApplicationCategoryType</key><string>public.app-category.video</string>
+	<key>NSHighResolutionCapable</key><true/>
+	<key>NSPrincipalClass</key><string>NSApplication</string>
+	<key>NSHumanReadableCopyright</key><string>MIT licence. After the photo timeline app by Simon Rosbach.</string>
+	<key>NSRemovableVolumesUsageDescription</key><string>Morgue plays originals that you keep on an external drive.</string>
+	<key>NSDesktopFolderUsageDescription</key><string>Morgue reads its library from the folder you chose.</string>
+	<key>NSDocumentsFolderUsageDescription</key><string>Morgue reads its library from the folder you chose.</string>
+	<key>NSDownloadsFolderUsageDescription</key><string>Morgue reads its library from the folder you chose.</string>
+</dict>
+</plist>

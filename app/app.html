@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<!-- Morgue __VERSION__: a local reference board for videos and photos. Nothing leaves this computer.
+     https://github.com/fabi-wi/morgue
+     After an idea and the photo timeline app by Simon Rosbach. See CREDITS.md. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Morgue</title>
+<style>
+/*FONTS*/
+:root{
+  --bg:#EDE4CC; --ink:#B4281C;
+  --soft:rgba(180,40,28,.62); --line:rgba(180,40,28,.3); --ph:#e3d6ba;
+  --head:66px; --rail:204px; --pad:36px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;
+  font:400 13px/1.5 "IBM Plex Mono",ui-monospace,Menlo,monospace;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+a{color:inherit}
+[hidden]{display:none !important}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+::selection{background:var(--ink);color:var(--bg)}
+.u{border-bottom:1px solid var(--line);padding-bottom:1px}
+.u:hover{border-color:var(--ink)}
+.soft{color:var(--soft)}
+
+/* ---------- header ---------- */
+header{position:fixed;inset:0 0 auto 0;height:var(--head);display:flex;gap:30px;align-items:baseline;padding:24px var(--pad) 0;z-index:5}
+header h1{margin:0;font-size:13px;font-weight:500;letter-spacing:.01em}
+.tabs{display:flex;gap:16px}
+.tabs button{color:var(--soft);border-bottom:1px solid transparent;padding-bottom:1px}
+.tabs button.on{color:var(--ink);border-color:var(--ink)}
+#q{flex:1;max-width:460px;font:inherit;color:var(--ink);background:none;border:0;border-bottom:1px solid var(--line);padding:0 0 2px;outline:0;border-radius:0}
+#q::placeholder{color:var(--soft)}
+#q:focus{border-color:var(--ink)}
+#count{color:var(--soft);white-space:nowrap;margin-left:auto}
+.theme{display:flex;gap:9px;align-items:center}
+.theme .dot{width:13px;height:13px;border-radius:50%;border:1px solid var(--line);overflow:hidden;background:linear-gradient(90deg,var(--a) 50%,var(--b) 50%)}
+.theme input{-webkit-appearance:none;appearance:none;width:13px;height:13px;padding:0;border:1px solid var(--line);border-radius:50%;background:none;cursor:pointer}
+.theme input::-webkit-color-swatch-wrapper{padding:0}
+.theme input::-webkit-color-swatch{border:0;border-radius:50%}
+#chips{position:fixed;top:calc(var(--head) - 14px);left:var(--pad);right:var(--pad);display:flex;flex-wrap:wrap;gap:6px 14px;z-index:5;font-size:11.5px;min-height:18px}
+#chips button{border:1px solid var(--ink);padding:0 7px;line-height:18px}
+#chips button:hover{background:var(--ink);color:var(--bg)}
+#chips .clear{border:0;color:var(--soft);text-decoration:underline;text-underline-offset:3px}
+body.chips{--head:92px}
+
+main{position:fixed;inset:var(--head) 0 0 0}
+main>section{position:absolute;inset:0}
+
+/* ---------- rail ---------- */
+#rail{position:absolute;left:0;top:0;bottom:0;width:var(--rail);overflow-y:auto;padding:14px 16px 60px var(--pad);font-size:11.5px;scrollbar-width:none}
+#rail::-webkit-scrollbar{display:none}
+#rail h2{margin:16px 0 3px;font-size:11.5px;font-weight:500}
+#rail h2:first-child{margin-top:0}
+#rail h2 button{font-weight:400;color:var(--soft)}
+#rail .v{display:flex;justify-content:space-between;gap:8px;width:100%;color:var(--soft);line-height:1.65}
+#rail .v span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#rail .v:hover,#rail .v.on{color:var(--ink)}
+#rail .v.on span:first-child{text-decoration:underline;text-underline-offset:3px}
+#rail .v i{display:inline-block;width:8px;height:8px;margin-right:7px;border:1px solid var(--line)}
+#rail .colophon{margin-top:34px;color:var(--soft);font-size:10.5px;line-height:1.5}
+.empty code{font:inherit;border-bottom:1px solid var(--line)}
+
+/* ---------- wall ---------- */
+#wall{position:absolute;left:var(--rail);right:0;top:0;bottom:0;overflow-y:auto;padding:14px var(--pad) 90px 14px}
+.row{display:flex;align-items:flex-start;gap:12px;margin-bottom:10px}
+.tile{flex:0 0 auto;min-width:0}
+.pic{display:block;position:relative;background:var(--ph);overflow:hidden}
+.pic img{display:block;width:100%;height:100%;object-fit:cover}
+.dur{position:absolute;right:5px;top:5px;background:var(--bg);font-size:10px;line-height:15px;padding:0 4px}
+.bar{position:absolute;left:0;right:0;bottom:0;height:5px}
+.bar i{position:absolute;top:-3px;bottom:0;width:2px;background:var(--bg);left:0;opacity:0}
+.tile:hover .bar{height:8px}
+.tile:hover .bar i{opacity:1}
+.cap{display:block;margin-top:6px;font-size:11.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cap b{font-weight:500;margin-right:6px}
+.sub{display:block;font-size:10.5px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:16px;margin-bottom:8px}
+.tile:hover .cap{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+body.intro .tile{animation:file .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--k) * 22ms)}
+@keyframes file{from{opacity:0;transform:translateY(14px) rotate(var(--r,0deg))}to{opacity:1;transform:none}}
+.empty{max-width:520px;padding:8vh 0 0 10px}
+.empty p{margin:0 0 14px}
+.empty p + p{color:var(--soft)}
+
+/* ---------- stacks ---------- */
+#stacks{position:absolute;inset:0;overflow-x:auto;overflow-y:hidden;display:flex;align-items:center;scrollbar-width:none}
+#stacks::-webkit-scrollbar{display:none}
+#groupby{position:absolute;left:var(--pad);top:8px;display:flex;gap:14px;font-size:11.5px;z-index:2;color:var(--soft)}
+#groupby button.on{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.track{position:relative;display:flex;padding:0 45vw 0 var(--pad);min-width:max-content}
+.track::before{content:"";position:absolute;left:0;right:0;top:calc(var(--pileH) + 16px);height:1px;background:var(--line)}
+.grp{position:relative;flex:0 0 auto;width:var(--closedW);transition:width .45s cubic-bezier(.2,.8,.2,1)}
+.grp.open{width:var(--openW)}
+.pile{position:relative;height:var(--pileH)}
+.grp .dotline{position:relative;height:34px}
+.grp .dotline::after{content:"";position:absolute;left:calc(var(--closedW)/2 - 4px);top:13px;width:7px;height:7px;border-radius:50%;background:var(--bg);border:1px solid var(--ink);transition:background .3s}
+.grp.open .dotline::after{background:var(--ink)}
+.glabel{width:var(--closedW);text-align:center;font-size:12px;padding:0 10px;font-weight:500}
+.gsub{width:var(--closedW);text-align:center;color:var(--soft);font-size:11px}
+.card{position:absolute;left:0;top:0;width:var(--W);transform:translate(var(--cx),var(--cy)) rotate(var(--cr));opacity:var(--co);z-index:var(--cz);
+  transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .3s;transition-delay:calc(var(--i) * 12ms)}
+.grp.open .card{transform:translate(var(--ex),var(--ey));opacity:1}
+.card .pic{width:var(--W);height:var(--H);box-shadow:0 1px 3px rgba(40,20,10,.22)}
+.card .cap,.card .sub{opacity:0;transition:opacity .3s .1s}
+.grp.open .card .cap,.grp.open .card .sub{opacity:1}
+
+/* ---------- colour ---------- */
+#colour{position:absolute;inset:0;overflow:hidden}
+#chart{position:absolute;left:70%;top:50%;transform:translate(-50%,-50%)}
+#chart svg{position:absolute;inset:0;overflow:visible}
+#cpanel{position:absolute;left:var(--pad);top:10px;bottom:24px;width:calc(42vw - 50px);overflow-y:auto}
+#cphead{display:flex;gap:10px;align-items:center;color:var(--soft);margin-bottom:14px;min-height:20px}
+#cphead i{width:13px;height:13px;display:inline-block}
+#cpgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px 10px}
+#cpgrid .pic{aspect-ratio:3/2}
+#cpgrid .tile{animation:pop .3s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--k) * 12ms)}
+@keyframes pop{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
+.cs{position:absolute;width:var(--sw);height:var(--sw);margin:calc(var(--sw) / -2) 0 0 calc(var(--sw) / -2);box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+.cs:hover{transform:scale(1.6);z-index:500 !important}
+.cs.sel{outline:2px solid var(--ink);outline-offset:2px;z-index:400 !important}
+
+/* ---------- one reference ---------- */
+#detail{position:fixed;inset:0;background:var(--bg);z-index:20;display:flex;flex-direction:column;animation:open .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes open{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+#detail .top{display:flex;gap:26px;align-items:baseline;padding:24px var(--pad) 14px}
+#detail .top .nav{margin-left:auto;display:flex;gap:18px}
+#dbody{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);gap:40px;padding:0 var(--pad) 0}
+#dleft{min-width:0;overflow-y:auto;padding-bottom:40px;scrollbar-width:none}
+#stage{position:relative;background:var(--ph);display:flex;justify-content:center;align-items:center;max-height:58vh;min-height:200px}
+#stage video,#stage img{display:block;max-width:100%;max-height:58vh}
+#stage .off{position:absolute;left:10px;bottom:10px;background:var(--bg);padding:1px 7px;font-size:11.5px}
+#code{position:relative;height:30px;margin-top:10px;cursor:pointer}
+#code .cut{position:absolute;top:0;bottom:0;width:1px;background:var(--bg);opacity:.8}
+#code .head{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);left:0;pointer-events:none}
+#codeinfo{display:flex;justify-content:space-between;color:var(--soft);font-size:11px;margin-top:5px}
+#frames{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+#frames button{position:relative}
+#frames img{display:block;height:66px;background:var(--ph)}
+#frames span{display:block;font-size:10px;color:var(--soft);margin-top:2px}
+#frames button.on img{outline:2px solid var(--ink);outline-offset:1px}
+#frames button.noted span::after{content:" *"}
+#fnote{min-height:20px;margin-top:8px;font-size:12px}
+#dright{overflow-y:auto;padding:0 6px 60px 0;scrollbar-width:none}
+#dright::-webkit-scrollbar,#dleft::-webkit-scrollbar{display:none}
+#dright h2{font-size:22px;line-height:1.25;font-weight:500;margin:0 0 6px;letter-spacing:-.01em}
+#dright .where{color:var(--soft);margin-bottom:18px;display:flex;flex-wrap:wrap;gap:0 18px}
+#dright p{margin:0 0 12px;max-width:62ch}
+#dright h3{font-size:11.5px;font-weight:500;margin:20px 0 5px}
+#pal{display:flex;height:34px;margin-top:4px}
+#pal button{height:100%;min-width:14px;position:relative}
+#pal button:hover::after{content:attr(data-hex);position:absolute;left:0;top:38px;font-size:10.5px;white-space:nowrap}
+.tags{display:grid;grid-template-columns:74px 1fr;gap:3px 10px;font-size:12px;margin-top:2px}
+.tags dt{color:var(--soft)}
+.tags dd{margin:0;display:flex;flex-wrap:wrap;gap:0 12px}
+.tags dd button:hover{text-decoration:underline;text-underline-offset:3px}
+.specs{color:var(--soft);font-size:12px}
+.path{font-size:11.5px;word-break:break-all;color:var(--soft)}
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:3px 12px;z-index:50;font-size:12px;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.on{opacity:1}
+#hint{position:fixed;left:var(--pad);bottom:16px;font-size:11px;color:var(--soft);pointer-events:none;z-index:6}
+
+@media (max-width:900px){
+  :root{--rail:0px;--pad:18px}
+  #rail{display:none}
+  #dbody{grid-template-columns:1fr;overflow-y:auto}
+  #dleft,#dright{overflow:visible}
+  .theme{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none !important;transition:none !important}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Morgue</h1>
+  <nav class="tabs"><button data-view="wall">wall</button><button data-view="stacks">stacks</button><button data-view="colour">colour</button></nav>
+  <input id="q" type="search" placeholder="search: fashion, snow, handheld, teal …" autocomplete="off" spellcheck="false" aria-label="Search references">
+  <span id="count"></span>
+  <div class="theme" id="theme">
+    <input type="color" id="cInk" title="text colour" aria-label="Text colour">
+    <input type="color" id="cBg" title="background colour" aria-label="Background colour">
+  </div>
+</header>
+<div id="chips"></div>
+
+<main>
+  <section id="vWall"><aside id="rail"></aside><div id="wall"></div></section>
+  <section id="vStacks" hidden><div id="groupby"></div><div id="stacks"><div class="track" id="track"></div></div></section>
+  <section id="vColour" hidden><div id="colour"><aside id="cpanel"><div id="cphead"></div><div id="cpgrid"></div></aside><div id="chart"></div></div></section>
+</main>
+<div id="hint"></div>
+
+<div id="detail" hidden>
+  <div class="top">
+    <button class="u" id="dBack">← back</button>
+    <span id="dNo" class="soft"></span>
+    <span class="nav"><button class="u" id="dPrev">previous</button><button class="u" id="dNext">next</button></span>
+  </div>
+  <div id="dbody">
+    <div id="dleft">
+      <div id="stage"></div>
+      <div id="code" hidden></div>
+      <div id="codeinfo" hidden></div>
+      <div id="frames"></div>
+      <div id="fnote"></div>
+    </div>
+    <div id="dright"></div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>document.write('<script src="' + (window.MORGUE_ROOT || "") + 'library/index.js"><\/script>');</script>
+<script>
+"use strict";
+/* ================= data ================= */
+const DATA = window.MORGUE || {items:[], tag_groups:[], ssd_media:""};
+const ITEMS = DATA.items;
+const ROOT = window.MORGUE_ROOT || "";      // set by the Mac app; empty when the file is opened in a browser
+const LIB = ROOT + "library/";
+const NATIVE = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.morgue;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const no = it => "№ " + String(it.no).padStart(4, "0");
+const tc = t => Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0");
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+let ssdOnline = false;
+
+function mediaURL(it){
+  const m = it.media;
+  if (m.location === "local") return LIB + "media/" + encodeURIComponent(m.file);
+  if (m.location === "ssd" && DATA.ssd_media && ssdOnline) return DATA.ssd_media + "/" + encodeURIComponent(m.file);
+  return null;
+}
+function mediaPath(it){
+  const m = it.media;
+  if (m.location === "ssd") return DATA.ssd_path + "/" + m.file;
+  if (m.location !== "local") return "";
+  try { const u = new URL(LIB + "media/" + encodeURIComponent(m.file), location.href);
+        return u.protocol === "file:" ? decodeURIComponent(u.pathname) : LIB + "media/" + m.file; } catch { return m.file; }
+}
+function gradient(cols, n){
+  if (!cols || !cols.length) return "none";
+  const pick = n && cols.length > n ? Array.from({length:n}, (_, i) => cols[Math.floor(i * cols.length / n)]) : cols;
+  const w = 100 / pick.length;
+  return "linear-gradient(90deg," + pick.map((c, i) => `${c} ${(i*w).toFixed(2)}%,${c} ${((i+1)*w).toFixed(2)}%`).join(",") + ")";
+}
+
+/* ================= theme ================= */
+const PRESETS = [["#B4281C","#EDE4CC","manila"],["#F78216","#FCF6EB","orange"],["#1D4A44","#E6ECE7","tile"],["#E8DEC6","#171513","night"]];
+function applyColors(ink, bg, save = true){
+  const rgb = h => [1,3,5].map(i => parseInt(h.slice(i, i+2), 16));
+  const [r,g,b] = rgb(ink), B = rgb(bg), root = document.documentElement.style;
+  root.setProperty("--ink", ink); root.setProperty("--bg", bg);
+  root.setProperty("--soft", `rgba(${r},${g},${b},.62)`);
+  root.setProperty("--line", `rgba(${r},${g},${b},.3)`);
+  root.setProperty("--ph", `rgb(${B.map((v,i) => Math.round(v*.9 + [r,g,b][i]*.1)).join(",")})`);
+  $("cInk").value = ink; $("cBg").value = bg;
+  if (save) try { localStorage.setItem("morgueColors", JSON.stringify({ink, bg})); } catch {}
+}
+{
+  const box = $("theme");
+  PRESETS.forEach(([ink, bg, name]) => {
+    const b = document.createElement("button");
+    b.className = "dot"; b.title = name; b.setAttribute("aria-label", name + " colours");
+    b.style.setProperty("--a", bg); b.style.setProperty("--b", ink);
+    b.onclick = () => applyColors(ink, bg);
+    box.insertBefore(b, $("cInk"));
+  });
+  let saved = null; try { saved = JSON.parse(localStorage.getItem("morgueColors")); } catch {}
+  applyColors(saved?.ink || PRESETS[0][0], saved?.bg || PRESETS[0][1], false);
+  $("cInk").oninput = $("cBg").oninput = () => applyColors($("cInk").value, $("cBg").value);
+}
+
+/* ================= search ================= */
+const fold = s => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")
+  .replace(/ß/g, "ss").replace(/ae/g, "a").replace(/oe/g, "o").replace(/ue/g, "u");
+const FACETS = [
+  {key:"kind",        get: it => [it.kind]},
+  {key:"category",    get: it => [it.category || "not analysed yet"]},
+  {key:"collection",  get: it => it.collections || []},
+  {key:"format",      get: it => it.format ? [it.format] : []},
+  {key:"colour",      get: it => it.auto.colours || [], swatch:true},
+  {key:"tone",        get: it => it.auto.tone || []},
+  {key:"shape",       get: it => [it.auto.orientation]},
+  {key:"length",      get: it => it.auto.length ? [it.auto.length] : []},
+  ...(DATA.tag_groups || []).map(g => ({key:g, get: it => (it.tags && it.tags[g]) || [], tag:true})),
+  {key:"creator",     get: it => it.creator ? [it.creator] : []},
+  {key:"from",        get: it => it.source?.platform ? [it.source.platform] : []},
+];
+const FACET = Object.fromEntries(FACETS.map(f => [f.key, f]));
+const SWATCH = {red:"#c8372d",orange:"#e58a2b",yellow:"#e6c93a",olive:"#7c7a35",green:"#4f9a53",teal:"#2f9c98",blue:"#3567c4",
+  purple:"#7a4fb5",pink:"#d96aa8",brown:"#7a5234",beige:"#d9c7a3",black:"#151515",white:"#ffffff",grey:"#8d8d8d"};
+
+for (const it of ITEMS){
+  const f = [];
+  const add = (t, w) => { if (t) f.push([fold(t), w]); };
+  add(it.title, 10); add(it.category, 8); add(it.format, 5); add(it.creator, 6); add(it.client, 6);
+  for (const g in (it.tags || {})) for (const v of it.tags[g]) add(v, 6);
+  for (const v of it.keywords || []) add(v, 5);
+  for (const v of it.collections || []) add(v, 6);
+  for (const v of it.auto.colours || []) add(v, 4);
+  for (const v of it.auto.tone || []) add(v, 4);
+  add(it.auto.orientation, 3); add(it.auto.aspect, 3); add(it.kind, 4);
+  add(it.source?.platform, 3); add(it.source?.handle, 5);
+  add(it.summary, 2); add(it.why, 2); add(it.year, 3);
+  for (const fr of it.frames || []) add(fr.note, 2);
+  add(it.media.original_name, 1); add(no(it), 1); add(String(it.no), 1);
+  it._f = f.map(([t, w]) => [t, t.split(/[^a-z0-9]+/).filter(Boolean), w]);
+  it._facets = Object.fromEntries(FACETS.map(fc => [fc.key, fc.get(it)]));
+}
+function scoreItem(it, plus, minus){
+  for (const t of minus) if (it._f.some(([txt]) => txt.includes(t))) return 0;
+  let total = 1;
+  for (const t of plus){
+    let best = 0;
+    for (const [txt, words, w] of it._f){
+      if (w <= best) continue;
+      if (words.some(x => x.startsWith(t))) best = w;
+      else if (w * .4 > best && txt.includes(t)) best = w * .4;
+    }
+    if (!best) return 0;
+    total += best;
+  }
+  return total;
+}
+
+/* ================= state ================= */
+const state = {view:"wall", q:"", filters:[], group:"category", open:null};
+let results = ITEMS.slice();
+function readHash(){
+  const p = new URLSearchParams(location.hash.slice(1));
+  state.view = ["wall","stacks","colour"].includes(p.get("v")) ? p.get("v") : "wall";
+  state.q = p.get("q") || "";
+  state.group = p.get("g") || "category";
+  state.filters = (p.get("f") || "").split("|").filter(Boolean).map(s => { const i = s.indexOf(":"); return {f:s.slice(0,i), v:s.slice(i+1)}; }).filter(x => FACET[x.f]);
+  state.open = p.get("id");
+}
+function writeHash(){
+  const p = new URLSearchParams();
+  if (state.view !== "wall") p.set("v", state.view);
+  if (state.q) p.set("q", state.q);
+  if (state.view === "stacks" && state.group !== "category") p.set("g", state.group);
+  if (state.filters.length) p.set("f", state.filters.map(x => x.f + ":" + x.v).join("|"));
+  if (state.open) p.set("id", state.open);
+  const s = p.toString();
+  history.replaceState(null, "", s ? "#" + s : location.pathname + location.search);
+}
+function compute(){
+  const toks = fold(state.q).match(/-?"[^"]+"|\S+/g) || [];
+  const plus = [], minus = [];
+  for (let t of toks){ const neg = t[0] === "-"; t = t.replace(/^-|"/g, "").trim(); if (t) (neg ? minus : plus).push(t); }
+  results = [];
+  for (const it of ITEMS){
+    if (!state.filters.every(x => it._facets[x.f].includes(x.v))) continue;
+    const s = scoreItem(it, plus, minus);
+    if (s) { it._s = s; results.push(it); }
+  }
+  results.sort((a, b) => b._s - a._s || b.no - a.no);
+}
+function toggleFilter(f, v){
+  const i = state.filters.findIndex(x => x.f === f && x.v === v);
+  if (i >= 0) state.filters.splice(i, 1); else state.filters.push({f, v});
+  update();
+}
+function update(){
+  compute(); writeHash();
+  $("count").textContent = ITEMS.length ? (results.length === ITEMS.length ? `${ITEMS.length} filed` : `${results.length} of ${ITEMS.length}`) : "";
+  const chips = $("chips"); chips.innerHTML = "";
+  for (const x of state.filters){
+    const b = document.createElement("button"); b.textContent = `${x.f}: ${x.v} ×`; b.title = "remove this filter";
+    b.onclick = () => toggleFilter(x.f, x.v); chips.appendChild(b);
+  }
+  if (state.filters.length > 1 || (state.filters.length && state.q)){
+    const c = document.createElement("button"); c.className = "clear"; c.textContent = "clear all";
+    c.onclick = () => { state.filters = []; state.q = ""; $("q").value = ""; update(); }; chips.appendChild(c);
+  }
+  document.body.classList.toggle("chips", state.filters.length > 0);
+  document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.view === state.view));
+  $("vWall").hidden = state.view !== "wall"; $("vStacks").hidden = state.view !== "stacks"; $("vColour").hidden = state.view !== "colour";
+  $("hint").textContent = "";
+  if (state.view === "wall") { drawRail(); drawWall(); }
+  if (state.view === "stacks") drawStacks();
+  if (state.view === "colour") drawChart();
+}
+
+/* ================= tiles ================= */
+function emptyHTML(){
+  if (!ITEMS.length) return `<div class="empty"><p>Nothing is filed yet.</p><p>Drop a video or a photo into the inbox folder and ask Claude to file it (the Morgue skill does the rest), or run <code>python3 tools/morgue.py add &lt;file&gt;</code> yourself. It shows up here right away.</p></div>`;
+  return `<div class="empty"><p>Nothing filed under that.</p><p>Try fewer words, or remove a filter. Search looks at titles, categories, tags, colours, shot notes and descriptions.</p></div>`;
+}
+function tile(it, k){
+  const b = document.createElement("button");
+  b.className = "tile"; b.style.setProperty("--k", k); b.style.setProperty("--r", [-1.2, .8, -.4, 1.4][k % 4] + "deg");
+  const dur = it.kind === "video" ? `<span class="dur">${tc(it.media.duration)}</span>` : it.kind === "link" ? `<span class="dur">link</span>` : "";
+  const bar = it.barcode?.length ? `<span class="bar" style="background:${gradient(it.barcode, 36)}"><i></i></span>` : "";
+  b.innerHTML = `<span class="pic"><img loading="lazy" alt="" src="${LIB + it.thumb}">${dur}${bar}</span>
+    <span class="cap"><b>${no(it)}</b>${esc(it.title)}</span><span class="sub">${esc(it.category || "not analysed yet")}</span>`;
+  b.onclick = () => openDetail(it.id);
+  flipbook(b, it);
+  return b;
+}
+// hovering a film flips through its keyframes
+function flipbook(el, it){
+  if (!it.frames || it.frames.length < 2) return;
+  let timer = null, i = 0; const img = el.querySelector("img"), head = el.querySelector(".bar i");
+  el.addEventListener("mouseenter", () => {
+    it.frames.forEach(f => { new Image().src = LIB + f.file; });
+    const step = () => { const f = it.frames[i % it.frames.length]; img.src = LIB + f.file;
+      if (head) head.style.left = (f.t / it.media.duration * 100) + "%"; i++; };
+    timer = setInterval(step, 420); setTimeout(() => timer && step(), 120);
+  });
+  el.addEventListener("mouseleave", () => { clearInterval(timer); timer = null; i = 0; img.src = LIB + it.thumb; });
+}
+
+/* ================= wall ================= */
+let introDone = false;
+function drawWall(){
+  const wall = $("wall"); wall.innerHTML = "";
+  if (!results.length){ wall.innerHTML = emptyHTML(); return; }
+  const W = wall.clientWidth - parseFloat(getComputedStyle(wall).paddingLeft) - parseFloat(getComputedStyle(wall).paddingRight);
+  const gap = 12, target = clamp(W / 5.2, 150, 215);
+  const rows = []; let row = [], sum = 0;
+  for (const it of results){
+    const ar = clamp((it.thumb_w || 3) / (it.thumb_h || 2), .5, 2.4);
+    row.push([it, ar]); sum += ar;
+    if (sum * target + gap * (row.length - 1) >= W){ rows.push([row, (W - gap * (row.length - 1)) / sum]); row = []; sum = 0; }
+  }
+  if (row.length){  // the last row keeps the height of the rows above instead of blowing up
+    const avg = rows.length ? rows.reduce((a, r) => a + r[1], 0) / rows.length : target;
+    rows.push([row, Math.min(target, avg, (W - gap * (row.length - 1)) / sum)]);
+  }
+  const frag = document.createDocumentFragment(); let k = 0;
+  for (const [r, h] of rows){
+    const d = document.createElement("div"); d.className = "row";
+    for (const [it, ar] of r){
+      const t = tile(it, Math.min(k++, 40));
+      t.style.width = Math.floor(ar * h) + "px"; t.querySelector(".pic").style.height = Math.floor(h) + "px";
+      d.appendChild(t);
+    }
+    frag.appendChild(d);
+  }
+  wall.appendChild(frag);
+  if (!introDone){ introDone = true; document.body.classList.add("intro"); setTimeout(() => document.body.classList.remove("intro"), 1600); }
+}
+const openFacets = new Set(["kind", "category", "collection", "colour"]);
+const longFacets = new Set();
+function drawRail(){
+  const rail = $("rail"); rail.innerHTML = "";
+  for (const fc of FACETS){
+    const counts = new Map();
+    for (const it of results) for (const v of it._facets[fc.key]) counts.set(v, (counts.get(v) || 0) + 1);
+    if (!counts.size) continue;
+    const h = document.createElement("h2");
+    const open = openFacets.has(fc.key) || state.filters.some(x => x.f === fc.key);
+    h.innerHTML = `<button aria-expanded="${open}">${open ? "" : "+ "}${fc.key}</button>`;
+    h.firstChild.style.cssText = open ? "font-weight:500;color:var(--ink)" : "";
+    h.firstChild.onclick = () => { openFacets.has(fc.key) ? openFacets.delete(fc.key) : openFacets.add(fc.key); drawRail(); };
+    rail.appendChild(h);
+    if (!open) continue;
+    const vals = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    const max = longFacets.has(fc.key) ? 999 : 10;
+    for (const [v, n] of vals.slice(0, max)){
+      const b = document.createElement("button"); b.className = "v" + (state.filters.some(x => x.f === fc.key && x.v === v) ? " on" : "");
+      b.innerHTML = `<span>${fc.swatch ? `<i style="background:${SWATCH[v] || "transparent"}"></i>` : ""}${esc(v)}</span><span>${n}</span>`;
+      b.onclick = () => toggleFilter(fc.key, v); rail.appendChild(b);
+    }
+    if (vals.length > max){
+      const m = document.createElement("button"); m.className = "v"; m.innerHTML = `<span>show ${vals.length - max} more</span>`;
+      m.onclick = () => { longFacets.add(fc.key); drawRail(); }; rail.appendChild(m);
+    }
+  }
+  const c = document.createElement("div"); c.className = "colophon";
+  c.innerHTML = `Morgue __VERSION__<br>after Simon Rosbach’s<br>photo timeline`; rail.appendChild(c);
+}
+
+/* ================= stacks ================= */
+const GROUPS = {category:"category", format:"format", mood:"mood", collection:"collection", creator:"creator", month:"month filed"};
+function groupKeys(it, g){
+  if (g === "month") return [it.added.slice(0, 7)];
+  const v = FACET[g] ? it._facets[g] : [];
+  return v.length ? v : ["none"];
+}
+function drawStacks(){
+  const gb = $("groupby"); gb.innerHTML = "<span>stack by</span>";
+  for (const g in GROUPS){
+    const b = document.createElement("button"); b.textContent = GROUPS[g]; b.className = g === state.group ? "on" : "";
+    b.onclick = () => { state.group = g; update(); }; gb.appendChild(b);
+  }
+  const track = $("track"); track.innerHTML = "";
+  if (!results.length){ track.innerHTML = emptyHTML(); return; }
+  const groups = new Map();
+  for (const it of results) for (const k of groupKeys(it, state.group)){ if (!groups.has(k)) groups.set(k, []); groups.get(k).push(it); }
+  const keys = [...groups.keys()].sort((a, b) => state.group === "month" ? b.localeCompare(a) : (a === "none") - (b === "none") || groups.get(b).length - groups.get(a).length || a.localeCompare(b));
+  const W = 156, H = 104, cellH = 160, gap = 22, closedW = 190;
+  const avail = innerHeight - parseFloat(getComputedStyle(document.body).getPropertyValue("--head")) - 150;
+  const maxRows = clamp(Math.floor(avail / cellH), 1, 3);
+  const rowsFor = n => n <= 4 ? 1 : n <= 10 ? Math.min(2, maxRows) : maxRows;
+  const pileH = Math.max(...keys.map(k => rowsFor(groups.get(k).length))) * cellH + 20;
+  track.style.cssText = `--W:${W}px;--H:${H}px;--closedW:${closedW}px;--pileH:${pileH}px`;
+  for (const key of keys){
+    const list = groups.get(key), n = list.length;
+    const rows = rowsFor(n), cols = Math.ceil(n / rows);
+    const g = document.createElement("section"); g.className = "grp";
+    g.style.setProperty("--openW", Math.max(closedW + 30, cols * (W + gap) + 14) + "px");
+    g.innerHTML = `<div class="pile"></div><div class="dotline"></div><div class="glabel">${esc(key)}</div><div class="gsub">${n} filed</div>`;
+    const pile = g.firstChild;
+    list.forEach((it, i) => {
+      const col = i % cols, row = Math.floor(i / cols), t = tile(it, 0);
+      t.className = "tile card";
+      t.style.cssText = `--i:${Math.min(i, 30)};--ex:${col * (W + gap)}px;--ey:${pileH - (rows - row) * cellH}px;` +
+        `--cx:${(closedW - W) / 2 + (i % 3 - 1) * 4}px;--cy:${pileH - cellH + 34 - (i % 3) * 5}px;--cr:${[-3, 2, -1, 3.5][i % 4]}deg;--co:${i < 3 ? 1 : 0};--cz:${n - i}`;
+      t.onclick = e => { e.stopPropagation(); g.classList.contains("open") ? openDetail(it.id) : openGroup(g); };
+      pile.appendChild(t);
+    });
+    let tIn, tOut;
+    g.addEventListener("mouseenter", () => { clearTimeout(tOut); tIn = setTimeout(() => openGroup(g), 110); });
+    g.addEventListener("mouseleave", () => { clearTimeout(tIn); tOut = setTimeout(() => g.classList.remove("open"), 260); });
+    g.addEventListener("click", () => openGroup(g));
+    track.appendChild(g);
+  }
+}
+function openGroup(g){
+  if (g.classList.contains("open")) return;
+  document.querySelectorAll(".grp.open").forEach(x => x !== g && x.classList.remove("open"));
+  g.classList.add("open");
+  setTimeout(() => { const r = g.getBoundingClientRect();
+    if (r.right > innerWidth - 30) $("stacks").scrollBy({left: Math.min(r.right - innerWidth + 60, r.left - 40), behavior:"smooth"}); }, 480);
+}
+$("stacks").addEventListener("wheel", e => {
+  if (Math.abs(e.deltaY) > Math.abs(e.deltaX)){ $("stacks").scrollLeft += e.deltaY; e.preventDefault(); }
+}, {passive:false});
+
+/* ================= colour ================= */
+function toLab(hex){
+  const [r, g, b] = [1,3,5].map(i => parseInt(hex.slice(i, i+2), 16));
+  const lin = v => (v /= 255) <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4);
+  const R = lin(r), G = lin(g), B = lin(b);
+  const X = (R*.4124 + G*.3576 + B*.1805) / .95047, Y = R*.2126 + G*.7152 + B*.0722, Z = (R*.0193 + G*.1192 + B*.9505) / 1.08883;
+  const f = t => t > .008856 ? Math.cbrt(t) : 7.787 * t + 16/116;
+  return [116*f(Y) - 16, 500*(f(X) - f(Y)), 200*(f(Y) - f(Z)), r, g, b];
+}
+let panelFor = null;
+function drawChart(){
+  const chart = $("chart"); panelFor = null;
+  $("cphead").textContent = results.length ? "Every square is a colour that carries one or more references. Hover one." : "";
+  $("cpgrid").innerHTML = results.length ? "" : emptyHTML();
+  const S = Math.max(260, Math.min(innerWidth * .5 - 70, innerHeight - parseFloat(getComputedStyle(document.body).getPropertyValue("--head")) - 90));
+  chart.style.width = chart.style.height = S + "px";
+  // every reference contributes its main palette colours; near colours share one square
+  const cells = new Map();
+  for (const it of results){
+    const cols = (it.palette || []).filter((p, i) => !p.accent && (i === 0 || p.share >= .12)).slice(0, 3).concat((it.palette || []).filter(p => p.accent));
+    for (const p of cols){
+      const lab = toLab(p.hex), key = Math.round(lab[1] / 9) + "," + Math.round(lab[2] / 9) + "," + Math.floor(lab[0] / 34);
+      let c = cells.get(key); if (!c) cells.set(key, c = {items:new Set(), sum:[0,0,0,0,0,0], n:0});
+      c.items.add(it); c.n++; lab.forEach((v, i) => c.sum[i] += v);
+    }
+  }
+  const nodes = [...cells.values()].map(c => { const m = c.sum.map(v => v / c.n); return {c, L:m[0], a:m[1], b:m[2], hex:"#" + m.slice(3).map(v => Math.round(v).toString(16).padStart(2, "0")).join("")}; });
+  const sw = Math.round(clamp(S / 26, 14, 26)); chart.style.setProperty("--sw", sw + "px");
+  const c = S / 2, half = c - sw * .75, curve = t => Math.sign(t) * Math.pow(Math.abs(t), .6);
+  const ext = Math.max(40, ...nodes.map(n => Math.hypot(n.a, n.b)));
+  let svg = `<svg width="${S}" height="${S}" aria-hidden="true">`;
+  for (const [f, fill, op] of [[1, "var(--ph)", .55], [.5, "var(--bg)", .7]]) svg += `<circle cx="${c}" cy="${c}" r="${half * f}" fill="${fill}" opacity="${op}"/>`;
+  svg += `<line x1="${c - half}" y1="${c}" x2="${c + half}" y2="${c}" stroke="var(--soft)" stroke-dasharray="1 3"/>
+    <line x1="${c}" y1="${c - half}" x2="${c}" y2="${c + half}" stroke="var(--soft)" stroke-dasharray="1 3"/>
+    <text x="${c + 8}" y="${c - half + 4}" font-size="10.5" fill="var(--soft)">yellow</text><text x="${c + 8}" y="${c + half + 2}" font-size="10.5" fill="var(--soft)">blue</text>
+    <text x="${c - half}" y="${c - 8}" font-size="10.5" fill="var(--soft)">green</text><text x="${c + half}" y="${c - 8}" font-size="10.5" fill="var(--soft)" text-anchor="end">red</text></svg>`;
+  chart.innerHTML = svg;
+  for (const n of nodes){ n.x0 = n.x = c + curve(n.a / ext) * half; n.y0 = n.y = c - curve(n.b / ext) * half; }
+  for (let it = 0; it < 120; it++){
+    for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++){
+      const A = nodes[i], B = nodes[j]; let dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy);
+      if (d >= sw) continue;
+      if (d < .01){ dx = (i % 2 ? 1 : -1) * .5; dy = .5; d = Math.hypot(dx, dy); }
+      const push = (sw - d) / 2 / d; A.x -= dx*push; A.y -= dy*push; B.x += dx*push; B.y += dy*push;
+    }
+    for (const n of nodes){ n.x += (n.x0 - n.x) * .02; n.y += (n.y0 - n.y) * .02; }
+  }
+  nodes.sort((p, q) => p.L - q.L).forEach((n, z) => {
+    const b = document.createElement("button"); b.className = "cs";
+    b.style.cssText = `left:${n.x}px;top:${n.y}px;z-index:${z + 1};background:${n.hex}`;
+    b.title = `${n.c.items.size} filed under ${n.hex}`; b.setAttribute("aria-label", b.title);
+    const show = () => { if (panelFor === n) return; panelFor = n;
+      document.querySelectorAll(".cs.sel").forEach(e => e.classList.remove("sel")); b.classList.add("sel");
+      $("cphead").innerHTML = `<i style="background:${n.hex}"></i>${n.c.items.size} filed under ${n.hex}`;
+      const grid = $("cpgrid"); grid.innerHTML = "";
+      [...n.c.items].sort((p, q) => q.no - p.no).forEach((it, k) => grid.appendChild(tile(it, k))); };
+    b.onmouseenter = b.onfocus = show; b.onclick = show;
+    chart.appendChild(b);
+  });
+}
+
+/* ================= one reference ================= */
+let cur = null, vid = null;
+function openDetail(id){
+  const it = ITEMS.find(x => x.id === id); if (!it) return;
+  cur = it; state.open = id; writeHash();
+  $("detail").hidden = false;
+  $("dNo").textContent = `${no(it)}, filed ${it.added}`;
+  const i = results.indexOf(it);
+  $("dPrev").style.visibility = $("dNext").style.visibility = results.length > 1 && i >= 0 ? "visible" : "hidden";
+
+  // left: the picture
+  const stage = $("stage"), url = mediaURL(it); stage.innerHTML = ""; vid = null;
+  if (it.kind === "video" && url){
+    vid = document.createElement("video"); vid.src = url; vid.poster = LIB + it.thumb; vid.controls = true; vid.playsInline = true; vid.preload = "metadata";
+    vid.addEventListener("timeupdate", syncHead); vid.addEventListener("seeked", syncHead);
+    vid.addEventListener("error", () => { stage.innerHTML = `<img alt="" src="${LIB + it.thumb}"><span class="off">The original could not be played from ${esc(mediaPath(it))}</span>`; vid = null; });
+    stage.appendChild(vid);
+  } else {
+    const why = it.kind === "link" ? "Only the link is filed, no original" : it.media.location === "ssd" && !url ? "The original is on the SSD, which is not connected. Keyframes still work." : "";
+    stage.innerHTML = `<img id="still" alt="" src="${url && it.kind === "image" ? url : LIB + it.thumb}">${why ? `<span class="off">${why}</span>` : ""}`;
+  }
+  const code = $("code"), info = $("codeinfo"); code.hidden = info.hidden = !(it.barcode && it.barcode.length);
+  if (!code.hidden){
+    code.style.background = gradient(it.barcode);
+    code.innerHTML = it.cuts.map(t => `<span class="cut" style="left:${t / it.media.duration * 100}%"></span>`).join("") + `<span class="head"></span>`;
+    code.title = "colour through time, with every cut marked. Click to jump.";
+    info.innerHTML = `<span>${it.shots} shot${it.shots === 1 ? "" : "s"}, ${it.asl.toFixed(1)} s on average</span><span>${tc(it.media.duration)}</span>`;
+  }
+  const fr = $("frames"); fr.innerHTML = ""; $("fnote").textContent = "";
+  (it.frames || []).forEach((f, k) => {
+    const b = document.createElement("button"); b.className = f.note ? "noted" : ""; b.dataset.k = k;
+    b.innerHTML = `<img loading="lazy" alt="" src="${LIB + f.file}"><span>${tc(f.t)}</span>`;
+    b.title = f.note || "";
+    b.onclick = () => seekTo(f.t + .01, k);
+    b.onmouseenter = () => { $("fnote").textContent = f.note ? `${tc(f.t)}  ${f.note}` : ""; };
+    fr.appendChild(b);
+  });
+
+  // right: the file card
+  const where = [it.category || "not analysed yet", it.format, it.creator && "by " + it.creator, it.client && "for " + it.client, it.year].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join("");
+  const m = it.media, tagRows = [];
+  const row = (label, key, vals) => vals && vals.length && tagRows.push(`<dt>${label}</dt><dd>${vals.map(v => `<button data-f="${key}" data-v="${esc(v)}">${esc(v)}</button>`).join("")}</dd>`);
+  for (const g of DATA.tag_groups || []) row(g, g, it.tags?.[g]);
+  row("colour", "colour", it.auto.colours); row("tone", "tone", it.auto.tone); row("collection", "collection", it.collections);
+  const specs = [m.w && `${m.w} × ${m.h}`, it.auto.aspect, it.kind === "video" && `${Math.round(m.fps * 100) / 100} fps`, it.kind === "video" && tc(m.duration),
+    m.size && (m.size / 1048576).toFixed(1) + " MB", m.ext && (m.ext + (m.codec && it.kind === "video" ? " " + m.codec : "")), it.kind === "video" && (m.audio ? "with sound" : "silent")].filter(Boolean).join(",  ");
+  const path = mediaPath(it);
+  $("dright").innerHTML = `<h2>${esc(it.title)}</h2><div class="where">${where}</div>
+    ${it.summary ? `<p>${esc(it.summary)}</p>` : it.status !== "done" ? `<p class="soft">Filed, but not described yet. Ask Claude to analyse ${no(it)}.</p>` : ""}
+    ${it.why ? `<h3>worth stealing</h3><p>${esc(it.why)}</p>` : ""}
+    <h3>palette</h3><div id="pal">${(it.palette || []).map(p => `<button style="background:${p.hex};flex:${Math.max(p.share, .05)}${p.accent ? ";margin-left:6px" : ""}" data-hex="${p.hex}" title="${p.accent ? "accent colour, " : ""}copy ${p.hex}" aria-label="copy ${p.hex}"></button>`).join("")}</div>
+    ${tagRows.length ? `<h3 style="margin-top:34px">filed under</h3><dl class="tags">${tagRows.join("")}</dl>` : ""}
+    <h3>file</h3><div class="specs">${specs}</div>
+    ${path ? `<div class="path">${esc(path)}</div><button class="u" id="copyPath" style="font-size:11.5px">copy path</button>${NATIVE ? `<button class="u" id="reveal" style="font-size:11.5px;margin-left:16px">show in Finder</button>` : ""}` : ""}
+    ${it.source?.url ? `<h3>source</h3><div><a class="u" target="_blank" rel="noopener" href="${esc(it.source.url)}">${esc(it.source.platform || "link")}${it.source.handle ? "  " + esc(it.source.handle) : ""}</a></div>`
+      : it.source?.handle ? `<h3>source</h3><div class="specs">${esc(it.source.platform)}  ${esc(it.source.handle)}</div>` : ""}`;
+  $("dright").scrollTop = 0; $("dleft").scrollTop = 0;
+  $("dright").querySelectorAll(".tags button").forEach(b => b.onclick = () => { closeDetail(); state.view = "wall"; state.filters = [{f:b.dataset.f, v:b.dataset.v}]; update(); });
+  $("pal").querySelectorAll("button").forEach(b => b.onclick = () => copy(b.dataset.hex));
+  if ($("copyPath")) $("copyPath").onclick = () => copy(path);
+  if ($("reveal")) $("reveal").onclick = () => NATIVE.postMessage({reveal: path});
+  syncHead();
+}
+function seekTo(t, k){
+  if (vid){ vid.currentTime = t; }
+  else if (cur.frames[k] && $("still")) $("still").src = LIB + cur.frames[k].file;
+  markFrame(k ?? frameAt(t), t);
+}
+function frameAt(t){ let k = 0; cur.frames.forEach((f, i) => { if (f.t <= t + .05) k = i; }); return k; }
+function markFrame(k, t){
+  document.querySelectorAll("#frames button").forEach((b, i) => b.classList.toggle("on", i === k));
+  const h = document.querySelector("#code .head"); if (h && cur.media.duration) h.style.left = (t / cur.media.duration * 100) + "%";
+}
+function syncHead(){ if (vid && cur?.frames?.length) markFrame(frameAt(vid.currentTime), vid.currentTime); }
+$("code").onclick = e => { const r = $("code").getBoundingClientRect(), t = clamp((e.clientX - r.left) / r.width, 0, 1) * cur.media.duration; seekTo(t, vid ? undefined : frameAt(t)); };
+function closeDetail(){ if (vid) vid.pause(); vid = null; $("stage").innerHTML = ""; $("detail").hidden = true; state.open = null; cur = null; writeHash(); }
+function step(d){ const i = results.indexOf(cur); if (i < 0 || results.length < 2) return; openDetail(results[(i + d + results.length) % results.length].id); }
+$("dBack").onclick = closeDetail; $("dPrev").onclick = () => step(-1); $("dNext").onclick = () => step(1);
+let toastT;
+function toast(msg){ const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 1400); }
+function copy(s){
+  const done = () => toast("copied " + (s.length > 50 ? "path" : s));
+  if (NATIVE){ NATIVE.postMessage({copy: s}); done(); }
+  else if (navigator.clipboard) navigator.clipboard.writeText(s).then(done);
+}
+
+/* ================= wiring ================= */
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => { state.view = b.dataset.view; update(); });
+let qT; $("q").oninput = () => { clearTimeout(qT); qT = setTimeout(() => { state.q = $("q").value; update(); }, 90); };
+document.addEventListener("keydown", e => {
+  const typing = document.activeElement === $("q");
+  if (!$("detail").hidden){
+    if (e.key === "Escape") closeDetail();
+    else if (e.key === "ArrowRight") step(1);
+    else if (e.key === "ArrowLeft") step(-1);
+    else if (e.key === " " && vid && document.activeElement !== vid){ e.preventDefault(); vid.paused ? vid.play() : vid.pause(); }
+    else if ((e.key === "." || e.key === ",") && cur.frames.length){ const k = clamp(frameAt(vid ? vid.currentTime : 0) + (e.key === "." ? 1 : -1), 0, cur.frames.length - 1); seekTo(cur.frames[k].t + .01, k); }
+    return;
+  }
+  if (e.key === "/" && !typing){ e.preventDefault(); $("q").focus(); $("q").select(); }
+  else if (e.key === "Escape" && typing){ $("q").value = ""; state.q = ""; $("q").blur(); update(); }
+  else if (!typing && ["1","2","3"].includes(e.key)){ state.view = ["wall","stacks","colour"][e.key - 1]; update(); }
+});
+let rT; addEventListener("resize", () => { clearTimeout(rT); rT = setTimeout(() => { if ($("detail").hidden) update(); }, 120); });
+addEventListener("hashchange", () => { readHash(); $("q").value = state.q; update(); if (state.open) openDetail(state.open); });
+
+function start(){ readHash(); $("q").value = state.q; update(); if (state.open) openDetail(state.open); }
+if (DATA.ssd_media && ITEMS.some(it => it.media.location === "ssd")){
+  const probe = new Image(); let done = false;
+  const go = ok => { if (done) return; done = true; ssdOnline = ok; start(); };
+  probe.onload = () => go(true); probe.onerror = () => go(false); setTimeout(() => go(false), 1500);
+  probe.src = DATA.ssd_media + "/_morgue.png?" + Date.now();
+} else start();
+</script>
+</body>
+</html>

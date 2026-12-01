@@ -1,0 +1,15 @@
+# build output
+dist/
+*.app
+*.icns
+
+# a library never belongs in this repository: it holds other people's films and photos
+library/
+inbox/
+config.json
+_removed/
+_to_delete/
+
+.DS_Store
+__pycache__/
+node_modules/
