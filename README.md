@@ -4,6 +4,10 @@ A local reference board for videos and photos. A morgue is the archive a newspap
 
 It runs on your Mac. Files stay on your disk or on an external drive. There is no account and nothing is uploaded.
 
+![Morgue: the wall view with the filter rail on the left](docs/hero.jpg)
+
+<sub>The films and photos in this picture are generated stand-ins, not real references.</sub>
+
 ## What it does
 
 - **Wall, stacks, colour.** Three ways through the library: everything newest first, piles by category, format, mood, collection, creator or month, and a chart that places every reference by its main colours.
